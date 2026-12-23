@@ -1,0 +1,60 @@
+name: Build Takoyaki AA APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Android APKs & Run Unit Tests
+        run: gradle testDebugUnitTest assembleRelease assembleDebug --no-daemon
+
+      - name: Prepare APK outputs
+        run: |
+          mkdir -p release-apks
+          cp app/build/outputs/apk/release/app-release.apk release-apks/Takoyaki-AA.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release-apks/Takoyaki-AA-debug.apk
+          ls -lh release-apks/
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Takoyaki-AA-APK
+          path: release-apks/Takoyaki-AA.apk
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Takoyaki-AA-Debug-APK
+          path: release-apks/Takoyaki-AA-debug.apk
+
+      - name: Publish Latest APK Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload latest release-apks/Takoyaki-AA.apk --clobber || \
+          gh release create latest release-apks/Takoyaki-AA.apk \
+            --title "Takoyaki AA (Latest APK)" \
+            --notes "Build otomatis APK Android Takoyaki AA (Offline + Manual Sync) dari commit ${{ github.sha }}."
