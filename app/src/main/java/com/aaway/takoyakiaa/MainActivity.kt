@@ -169,8 +169,14 @@ fun TakoyakiApp() {
         }
     }
 
-    val activeOrders = remember(orders) { orders.filter { !it.isCompletedAndPaid } }
-    val doneOrders = remember(orders) { orders.filter { it.isCompletedAndPaid } }
+    val activeOrders = remember(orders) {
+        orders.filter { !it.isCompletedAndPaid }
+            .sortedWith(compareByDescending<OrderRecord> { it.createdAt }.thenByDescending { it.id })
+    }
+    val doneOrders = remember(orders) {
+        orders.filter { it.isCompletedAndPaid }
+            .sortedWith(compareByDescending<OrderRecord> { it.completedAt.ifEmpty { it.updatedAt.ifEmpty { it.createdAt } } }.thenByDescending { it.id })
+    }
     val todayOrders = remember(orders) { orders.filter { it.orderDate == TakoyakiDb.todayIso() && it.status != "batal" } }
 
     Scaffold(

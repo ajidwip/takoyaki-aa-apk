@@ -188,7 +188,7 @@ class TakoyakiDb(context: Context) : SQLiteOpenHelper(context, "takoyaki_aa_offl
     fun getOrders(includeDeleted: Boolean = false): List<OrderRecord> {
         val list = mutableListOf<OrderRecord>()
         val where = if (includeDeleted) "" else "WHERE sync_state != 'pending_delete'"
-        readableDatabase.rawQuery("SELECT * FROM orders $where ORDER BY id DESC", null).use { c ->
+        readableDatabase.rawQuery("SELECT * FROM orders $where ORDER BY created_at DESC, id DESC", null).use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(c.getColumnIndexOrThrow("id"))
                 val serverIdx = c.getColumnIndexOrThrow("server_id")
